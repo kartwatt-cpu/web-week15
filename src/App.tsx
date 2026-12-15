@@ -32,7 +32,7 @@ export default function App() {
       </Routes>
       <footer>
         <p>© 2026 王梓健 · 个人简历</p>
-        <p>V4.0 正式版 · React Router 6 · 自定义 Hook 复用 + 渲染性能优化 · 持续学习，认真记录每一次实践。</p>
+        <p>V5.0 正式版 · React Router 6 · Mock API 接入 + 请求生命周期 + 部署上线 · 持续学习，认真记录每一次实践。</p>
       </footer>
     </BrowserRouter>
   );

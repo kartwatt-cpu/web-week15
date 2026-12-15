@@ -1,151 +1,307 @@
 /**
- * W14 · 页面层：任务管理页（/todos）。
+ * W15 · 页面层：任务管理页（/todos）。
  *
- * 与 W13 的差别只有一处：增删改的**逻辑**搬进了 hooks/useTodos.ts，
- * 这一页不再自己写 setTodos(prev => ...)、也不再自己生成 id，改成：
+ * 与 W14 的差别：
+ *   - 初值不再读 localStorage，而是 useTodos 里的 GET /api/todos；
+ *   - 统计区由独立的 useStats 拉 /api/stats，两个区域各自三态；
+ *   - 筛选条件写进 URL（?filter=active|completed），刷新/前进后退后仍与页面一致；
+ *   - POST/PUT/DELETE 的请求在途状态由 Hook 管，页面只负责把 UI 的禁用与重试接上。
  *
- *   const { todos, addTodo, toggleTodo, removeTodo, editTodo, clearCompleted, replaceTodos } = useTodos(initial.todos);
- *
- * 留在页面上的东西都是「这一页的决定」，不属于可复用的业务逻辑：
- *   - 初值从哪来（readStored：读 localStorage，三种失败要分开处理）；
- *   - 什么时候写回去（单 Effect + persistPaused 闸门）；
- *   - 筛选条件、提示文案、页面结构。
- * localStorage 仍然在页面层，所以 Hook 可以原样给 ArchivePage 用（那页不要持久化）。
+ * 分层没有变：页面决定布局、筛选与提示；useTodos 管请求生命周期与 CRUD；api/todos.ts 管 HTTP。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { Stats } from '../api/todos';
+import { useStats } from '../hooks/useStats';
 import { useTodos } from '../hooks/useTodos';
 import { useTheme } from '../theme/ThemeContext';
-import { parseTodos } from '../todo';
 import type { Filter, Todo } from '../todo';
 import ThemeToggle from '../components/ThemeToggle';
 import TodoForm from '../components/TodoForm';
 import TodoList from '../components/TodoList';
 
-const STORAGE_KEY = 'todos';
+const FILTERS: readonly Filter[] = ['all', 'active', 'completed'];
 
-interface StoredTodos {
-  readonly todos: Todo[];
-  /** null 表示确实没有数据（可以放心写回）；字符串表示读失败或数据坏了，必须先暂停写入。 */
-  readonly failure: string | null;
+function parseFilter(raw: string | null): Filter {
+  return raw === 'active' || raw === 'completed' ? raw : 'all';
 }
 
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : '未知错误';
-}
-
-// 取：把三种情况分开 —— 没有数据 / 读取抛错 / 数据不是合法数组。
-// 路由切换会卸载本页，所以每次进入都是重新读一次 localStorage；这正是数据不丢的原因。
-function readStored(): StoredTodos {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(STORAGE_KEY);
-  } catch (error: unknown) {
-    return {
-      todos: [],
-      failure: '读取本地数据失败：' + describe(error) + '。已暂停自动保存，避免覆盖原有数据。',
-    };
-  }
-  if (raw === null) {
-    return { todos: [], failure: null };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { todos: [], failure: '本地数据不是合法 JSON，已暂停自动保存，避免覆盖原有数据。' };
-  }
-  if (!Array.isArray(parsed)) {
-    return { todos: [], failure: '本地数据不是数组，已暂停自动保存，避免覆盖原有数据。' };
-  }
-  return { todos: parseTodos(raw), failure: null };
-}
-
-function filterTodos(todos: Todo[], filter: Filter): Todo[] {
-  if (filter === 'completed') {
-    return todos.filter((todo) => todo.completed);
-  }
+function filterLabel(filter: Filter): string {
   if (filter === 'active') {
-    return todos.filter((todo) => !todo.completed);
+    return '未完成';
   }
-  return todos;
+  if (filter === 'completed') {
+    return '已完成';
+  }
+  return '全部';
+}
+
+function filterQuery(filter: Filter): string {
+  return filter === 'all' ? '' : `?filter=${filter}`;
+}
+
+function filterSummary(filter: Filter, count: number, remaining: number): string {
+  if (filter === 'all') {
+    return `共 ${count} 项 · 未完成 ${remaining} 项`;
+  }
+  return `当前筛选 ${count} 项 · 未完成 ${remaining} 项`;
+}
+
+interface StatsPanelProps {
+  readonly stats: Stats | null;
+  readonly loading: boolean;
+  readonly error: string | null;
+  readonly onRetry: () => void;
+}
+
+function StatsPanel({ stats, loading, error, onRetry }: StatsPanelProps) {
+  return (
+    <section className="stats-panel" aria-label="待办统计">
+      {loading ? (
+        <p className="stats-loading" role="status">
+          统计加载中…
+        </p>
+      ) : error !== null ? (
+        <div className="stats-error" role="alert">
+          <span>统计区加载失败：{error}</span>
+          <button type="button" className="stats-retry" onClick={onRetry}>
+            重试统计
+          </button>
+        </div>
+      ) : stats !== null ? (
+        <dl className="stats-grid">
+          <div>
+            <dt>全部</dt>
+            <dd>{stats.total}</dd>
+          </div>
+          <div>
+            <dt>未完成</dt>
+            <dd>{stats.active}</dd>
+          </div>
+          <div>
+            <dt>已完成</dt>
+            <dd>{stats.completed}</dd>
+          </div>
+        </dl>
+      ) : null}
+    </section>
+  );
+}
+
+interface FilterBarProps {
+  readonly filter: Filter;
+  readonly onChange: (next: Filter) => void;
+}
+
+function FilterBar({ filter, onChange }: FilterBarProps) {
+  return (
+    <div className="todo-filters" role="group" aria-label="筛选待办事项">
+      {FILTERS.map((value) => (
+        <button
+          key={value}
+          type="button"
+          className={filter === value ? 'todo-filter is-active' : 'todo-filter'}
+          aria-pressed={filter === value}
+          onClick={() => onChange(value)}
+        >
+          {filterLabel(value)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface TaskAreaProps {
+  readonly error: string | null;
+  readonly loading: boolean;
+  readonly filter: Filter;
+  readonly apiBase: string;
+  readonly todos: readonly Todo[];
+  readonly pendingIds: ReadonlySet<number>;
+  readonly onRetry: () => void;
+  readonly onToggle: (id: number) => void;
+  readonly onRemove: (id: number) => void;
+  readonly onEdit: (id: number, text: string) => void;
+}
+
+function TaskArea({
+  error,
+  loading,
+  filter,
+  apiBase,
+  todos,
+  pendingIds,
+  onRetry,
+  onToggle,
+  onRemove,
+  onEdit,
+}: TaskAreaProps) {
+  if (error !== null) {
+    return (
+      <div className="todo-error" role="alert">
+        <p className="todo-error-title">任务列表加载失败</p>
+        <p className="todo-error-detail">{error}</p>
+        <p className="todo-error-note">
+          当前筛选：<code>{filterLabel(filter)}</code> · 请求：<code>GET {apiBase}/todos</code>
+        </p>
+        <button type="button" className="todo-retry" onClick={onRetry}>
+          重试
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="todo-loading" role="status" aria-live="polite">
+        <span className="todo-spinner" aria-hidden="true" />
+        <span>正在加载任务…</span>
+        <span className="todo-loading-note">
+          GET {apiBase}/todos{filterQuery(filter)}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <TodoList
+      todos={todos}
+      onToggle={onToggle}
+      onRemove={onRemove}
+      onEdit={onEdit}
+      pendingIds={pendingIds}
+    />
+  );
+}
+
+interface FooterBarProps {
+  readonly visible: boolean;
+  readonly filter: Filter;
+  readonly count: number;
+  readonly remaining: number;
+  readonly clearing: boolean;
+  readonly submitting: boolean;
+  readonly onClear: () => void;
+}
+
+function FooterBar({ visible, filter, count, remaining, clearing, submitting, onClear }: FooterBarProps) {
+  if (!visible) {
+    return null;
+  }
+  return (
+    <div className="todo-footer">
+      <p className="todo-count">{filterSummary(filter, count, remaining)}</p>
+      <button
+        type="button"
+        className="todo-clear"
+        onClick={onClear}
+        disabled={clearing || submitting}
+      >
+        {clearing ? '清除中…' : '清除已完成'}
+      </button>
+    </div>
+  );
 }
 
 export default function TodoPage() {
-  // 惰性初始化只读一次；读失败时把原因带进 hint，并把写入先停住。
-  const [initial] = useState(readStored);
-  // 业务逻辑整块来自 Hook；这里只把「初值」交给它，其余状态仍归本页。
-  const { todos, addTodo, toggleTodo, removeTodo, editTodo, clearCompleted, replaceTodos } =
-    useTodos(initial.todos);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [hint, setHint] = useState(initial.failure ?? '');
-  const [persistPaused, setPersistPaused] = useState(initial.failure !== null);
-  // theme 从 Context 读：TodoPage 与 ThemeToggle 都消费它，但两者之间没有 Props 传递。
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawFilter = searchParams.get('filter');
+  const filter = parseFilter(rawFilter);
+  const apiBase = import.meta.env.VITE_API_URL ?? '/api';
   const { theme } = useTheme();
 
-  // 存：todos 一变就写回 localStorage；写失败（隐私模式 / 配额满）只提示，不让页面崩。
-  // 读取失败过就暂停：宁可不存，也不能拿空数组覆盖还没读出来的原数据。
+  const {
+    todos,
+    loading,
+    error,
+    actionError,
+    submitting,
+    clearing,
+    pendingIds,
+    retry,
+    addTodo,
+    toggleTodo,
+    removeTodo,
+    editTodo,
+    clearCompleted,
+  } = useTodos({ filter });
+
+  const {
+    stats,
+    loading: statsLoading,
+    error: statsError,
+    retry: retryStats,
+  } = useStats();
+
+  // 非法查询参数（例如 ?filter=foo）回落到全部，并把 URL 也改回干净状态。
   useEffect(() => {
-    if (persistPaused) {
-      return;
+    if (rawFilter !== null && rawFilter !== filter) {
+      setSearchParams({}, { replace: true });
     }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-    } catch (error: unknown) {
-      setHint('保存失败：' + describe(error));
-    }
-  }, [todos, persistPaused]);
+  }, [rawFilter, filter, setSearchParams]);
 
-  // 返回 true 表示「已受理」，TodoForm 据此决定要不要清空输入框。
-  function handleAdd(text: string): boolean {
-    const checked = addTodo(text);
-    if (!checked.ok) {
-      setHint(checked.reason);
-      return false;
-    }
-    setHint('');
-    return true;
-  }
-
-  // W14 优化（任务 2）：这个包装函数要 useCallback —— 否则 TodoItem 的 memo 会失效。
-  // 实测教训：只给 Hook 里的回调加 useCallback、给 TodoItem 套 memo，勾选一条仍然渲染 4 次；
-  // 因为 onEdit 每渲染一次就新建一个函数，memo 用 Object.is 一比就判定“Props 变了”。
-  // 它为什么可以 []：只依赖 setHint（稳定）与 editTodo（Hook 里已经稳定的回调）。
-  const handleEdit = useCallback(
-    (id: number, text: string): void => {
-      const checked = editTodo(id, text);
-      if (!checked.ok) {
-        setHint('修改失败：' + checked.reason);
-        return;
+  const handleAdd = useCallback(
+    async (text: string): Promise<boolean> => {
+      const ok = await addTodo(text);
+      if (ok) {
+        retryStats();
       }
-      setHint('');
+      return ok;
     },
-    [editTodo],
+    [addTodo, retryStats],
   );
 
-  function retryRead(): void {
-    const again = readStored();
-    if (again.failure !== null) {
-      setHint(again.failure);
-      return;
+  const handleToggle = useCallback(
+    (id: number): void => {
+      void toggleTodo(id).then((ok) => {
+        if (ok) {
+          retryStats();
+        }
+      });
+    },
+    [toggleTodo, retryStats],
+  );
+
+  const handleRemove = useCallback(
+    (id: number): void => {
+      void removeTodo(id).then((ok) => {
+        if (ok) {
+          retryStats();
+        }
+      });
+    },
+    [removeTodo, retryStats],
+  );
+
+  const handleEdit = useCallback(
+    (id: number, text: string): void => {
+      void editTodo(id, text).then((ok) => {
+        if (ok) {
+          retryStats();
+        }
+      });
+    },
+    [editTodo, retryStats],
+  );
+
+  const handleClear = useCallback((): void => {
+    void clearCompleted().then((ok) => {
+      if (ok) {
+        retryStats();
+      }
+    });
+  }, [clearCompleted, retryStats]);
+
+  function changeFilter(next: Filter): void {
+    if (next === 'all') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ filter: next }, { replace: true });
     }
-    replaceTodos(again.todos);
-    setPersistPaused(false);
-    setHint('已重新读取本地数据，自动保存恢复。');
   }
 
-  function overwriteStored(): void {
-    setPersistPaused(false);
-    setHint('已改为保存当前内容，本地原有数据会被覆盖。');
-  }
-
-  // W14 优化（任务 2）：把「筛选后的列表」缓存下来。
-  // 依赖只看 todos 与 filter：提示文案变化、主题切换、持久化开关这些变化都不会让这段重新筛一遍。
-  // 但要诚实说清它的收益在哪：它稳的是 shown 这个数组的引用，对当前这份代码没有减少任何一次
-  // TodoItem 渲染（TodoList 没被 memo，上层一渲染它照样执行）；真收益要等下游被 memo 时才兑现。
-  // 反过来，remaining 这种一次 reduce 的简单计算就没必要缓存 —— 缓存本身也有比较依赖的成本。
-  const shown = useMemo(() => filterTodos(todos, filter), [todos, filter]);
   const remaining = todos.reduce((count, todo) => count + (todo.completed ? 0 : 1), 0);
-  const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api';
+  const viewReady = error === null && !loading;
 
   return (
     <section className="todo-section" aria-labelledby="todo-heading">
@@ -153,67 +309,54 @@ export default function TodoPage() {
         <div className="section-heading">
           <div>
             <h2 id="todo-heading">待办事项 Todo</h2>
-            <p>V4.0 正式版 · 路由 /todos · 增删改逻辑来自 useTodos · localStorage 持久化仍在页面层</p>
+            <p>
+              V5.0 · 路由 /todos{filterQuery(filter)} · 数据来自 GET /api/todos · 统计来自独立 useStats
+            </p>
           </div>
           <ThemeToggle />
         </div>
 
-        <TodoForm onAdd={handleAdd} />
+        <StatsPanel stats={stats} loading={statsLoading} error={statsError} onRetry={retryStats} />
+
+        <TodoForm onAdd={handleAdd} submitting={submitting} />
 
         <p className="todo-hint" role="status" aria-live="polite">
-          {hint}
+          {actionError ?? ''}
         </p>
 
-        {persistPaused ? (
-          <div className="todo-warning" role="alert">
-            <p>自动保存已暂停：本地数据没能读出来，先不写回，免得把原数据覆盖掉。</p>
-            <div className="todo-warning-actions">
-              <button type="button" className="todo-warning-retry" onClick={retryRead}>
-                重新读取本地数据
-              </button>
-              <button type="button" className="todo-warning-overwrite" onClick={overwriteStored}>
-                以当前内容覆盖
-              </button>
-            </div>
-          </div>
-        ) : null}
+        <FilterBar filter={filter} onChange={changeFilter} />
 
-        <div className="todo-filters" role="group" aria-label="筛选待办事项">
-          {(['all', 'active', 'completed'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={filter === value ? 'todo-filter is-active' : 'todo-filter'}
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {value === 'all' ? '全部' : value === 'active' ? '未完成' : '已完成'}
-            </button>
-          ))}
-        </div>
-
-        <TodoList
-          todos={shown}
-          onToggle={toggleTodo}
-          onRemove={removeTodo}
+        <TaskArea
+          error={error}
+          loading={loading}
+          filter={filter}
+          apiBase={apiBase}
+          todos={todos}
+          pendingIds={pendingIds}
+          onRetry={retry}
+          onToggle={handleToggle}
+          onRemove={handleRemove}
           onEdit={handleEdit}
         />
 
-        <div className="todo-footer">
-          <p className="todo-count">
-            共 {todos.length} 项 · 未完成 {remaining} 项
-          </p>
-          <button type="button" className="todo-clear" onClick={clearCompleted}>
-            清除已完成
-          </button>
-        </div>
+        <FooterBar
+          visible={viewReady}
+          filter={filter}
+          count={todos.length}
+          remaining={remaining}
+          clearing={clearing}
+          submitting={submitting}
+          onClear={handleClear}
+        />
 
+        <p className="todo-meta">
+          API 基地址：<code>{apiBase}</code> · 开发环境由 Vite proxy 转发，生产环境由同源 Node 服务提供 /api
+        </p>
+        <p className="todo-meta">
+          当前筛选：<code>{filter}</code> · 筛选写进 URL 查询参数，切页/刷新后请求条件与界面一致
+        </p>
         <p className="todo-meta">
           主题：<code>{theme}</code>（由 Context 提供，TodoPage 直接消费，没有经过任何 Props）
-        </p>
-
-        <p className="todo-meta">
-          API 基地址：<code>{apiBase}</code> · dev 由 Vite 代理，build 后代理不进入 dist
         </p>
       </div>
     </section>

@@ -16,7 +16,7 @@ export default function HomePage() {
         <div className="profile-copy">
           <p className="eyebrow">计算机专业 · 本科在读</p>
           <h1>王梓健</h1>
-          <p className="student-info">学号：2024150200 · Web编程第14周</p>
+          <p className="student-info">学号：2024150200 · Web编程第15周</p>
           <p className="intro">
             我是计算机专业大三学生，系统学习过计算机专业核心课程，具备编程基础。关注自然语言处理与机器学习，也在学习如何用清晰的网页呈现项目和个人经历。
           </p>
@@ -33,8 +33,8 @@ export default function HomePage() {
           <section>
             <div className="section-heading">
               <div>
-                <h2>V4.0 正式版 · 复用与性能</h2>
-                <p>从「一页能跑」到「多页复用同一套逻辑，并且知道优化有没有收益」</p>
+                <h2>V5.0 正式版 · 接上后端，发出去</h2>
+                <p>从「本地能跑」到「请求有状态、有错误、有生命周期，并且真的部署上线」</p>
               </div>
               <ThemeToggle />
             </div>
@@ -47,15 +47,18 @@ export default function HomePage() {
               <article className="route-card">
                 <p className="item-number">ROUTE /todos</p>
                 <h3>任务管理</h3>
-                <p>增删改逻辑搬进 <code>hooks/useTodos.ts</code>，持久化仍留在页面层。</p>
+                <p>
+                  <code>useTodos</code> 已替换为 GET / POST / PUT / DELETE <code>/api/todos</code>，含三态、取消、
+                  竞态、重试与防重复提交。
+                </p>
                 <Link className="route-card-link" to="/todos">
                   进入任务页 <span>→</span>
                 </Link>
               </article>
               <article className="route-card">
                 <p className="item-number">ROUTE /archive</p>
-                <h3>归档演示</h3>
-                <p>同一个 <code>useTodos</code>、另一份 State：两页的任务互不可见，纯内存不落盘。</p>
+                <h3>本地草稿</h3>
+                <p>W14 的本地内存演示保留：<code>useLocalTodos</code> 不发请求，也不污染 /todos 的 API 数据。</p>
                 <Link className="route-card-link" to="/archive">
                   进入归档演示 <span>→</span>
                 </Link>
@@ -94,16 +97,17 @@ export default function HomePage() {
               </li>
               <li>
                 <span className="item-number">03 / 当前练习</span>
-                <h3>React 路由与应用工程</h3>
+                <h3>请求生命周期与部署</h3>
                 <p>
-                  用自定义 Hook 复用增删改逻辑、用 React.memo / useCallback / useMemo 处理重渲染，并用 tsc --noEmit、vite build 与
-                  vite preview 三道检查验证交付物。
+                  用 Fetch 对接 Mock API，用 AbortController 处理取消与竞态，用 loading / error / data
+                  三态组织界面，并用 lint、typecheck、build 与线上实测验证交付物。
                 </p>
                 <ul className="tag-list">
-                  <li>自定义 Hook</li>
-                  <li>React.memo</li>
-                  <li>useMemo</li>
-                  <li>Vitest</li>
+                  <li>Fetch</li>
+                  <li>AbortController</li>
+                  <li>useEffect</li>
+                  <li>Mock API</li>
+                  <li>部署</li>
                 </ul>
               </li>
             </ul>
@@ -128,8 +132,12 @@ export default function HomePage() {
                 <dd>React Router 6 · 四个路由</dd>
               </div>
               <div>
-                <dt>逻辑复用</dt>
-                <dd>自定义 Hook（useTodos）</dd>
+                <dt>数据来源</dt>
+                <dd>Mock API（/api/todos、/api/stats）</dd>
+              </div>
+              <div>
+                <dt>请求生命周期</dt>
+                <dd>三态 / 取消 / 竞态 / 重试 / 超时</dd>
               </div>
               <div>
                 <dt>状态管理</dt>
@@ -140,8 +148,8 @@ export default function HomePage() {
                 <dd>React.memo / useCallback / useMemo</dd>
               </div>
               <div>
-                <dt>持久化</dt>
-                <dd>惰性初始化 + 单 Effect 写入</dd>
+                <dt>防重复提交</dt>
+                <dd>submitting / pendingIds + 按钮禁用</dd>
               </div>
             </dl>
             <p className="env-note">
@@ -153,25 +161,25 @@ export default function HomePage() {
             <h2>这周学到的三件事</h2>
             <ol className="plan-list">
               <li>
-                <h3>复用逻辑，不复用状态</h3>
-                <p>同一个 useTodos 调两次，得到的是两份 useState；要共享数据得抬状态来源，不是多调几次。</p>
+                <h3>请求是过程，不是调用</h3>
+                <p>loading / error / data 三态，加上取消、竞态、重试与超时，页面才不会在等待和失败时空白。</p>
               </li>
               <li>
-                <h3>先测量，再优化</h3>
-                <p>memo 比较 Props 引用、useCallback 稳函数、useMemo 稳结果；没有 Profiler 数字就不动手。</p>
+                <h3>取消不是回滚</h3>
+                <p>abort 只影响客户端等待；请求可能已经到达服务器。POST 重试要后端幂等，不能用 disabled 代替。</p>
               </li>
               <li>
-                <h3>边界比技巧重要</h3>
-                <p>Hook 管业务逻辑、页面管持久化与提示，分清职责之后两页复用才不会互相污染。</p>
+                <h3>部署是另一套环境</h3>
+                <p>Vite proxy 在 build 后不存在；SPA 要配 History Fallback，环境变量在构建时注入，不能放密钥。</p>
               </li>
             </ol>
           </section>
 
           <section className="sidebar-section">
             <h2>个人主页</h2>
-            <p>课程代码与学习实践持续整理在 GitHub。</p>
-            <a href="https://github.com/kartwatt-cpu" target="_blank" rel="noopener noreferrer">
-              kartwatt-cpu ↗（新窗口）
+            <p>本周代码与部署配置整理在 GitHub。</p>
+            <a href="https://github.com/kartwatt-cpu/web-week15" target="_blank" rel="noopener noreferrer">
+              web-week15 ↗（新窗口）
             </a>
           </section>
         </aside>

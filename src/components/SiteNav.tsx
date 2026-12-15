@@ -18,7 +18,7 @@ export default function SiteNav() {
   return (
     <nav className="app-nav" aria-label="站内导航">
       <p className="app-nav-brand">
-        王梓健 · <span>Web编程 W14</span>
+        王梓健 · <span>Web编程 W15</span>
       </p>
       <ul className="app-nav-list">
         <li>

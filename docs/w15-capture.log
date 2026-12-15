@@ -1,0 +1,31 @@
+[2026-12-15T08:40:51.941Z] task1 list from GET /api/todos: 3 items
+[2026-12-15T08:40:52.000Z] captured w15-1-list-api.png 1200x1000
+[2026-12-15T08:40:52.221Z] task1 /api/todos direct response: [{"id":1001,"text":"阅读第 15 周 PPT：请求生命周期","completed":true},{"id":1002,"text":"把 useTodos 的本地假数据替换为 /api/todos","complete
+[2026-12-15T08:40:52.259Z] captured w15-1-api-json.png 1200x1000
+[2026-12-15T08:40:52.488Z] task1 500 error: 任务列表加载失败
+
+请求失败（HTTP 500）：模拟 HTTP 500：服务器内部错误
+
+当前筛选：全部 · 请求：GET /api/todos
+
+重试
+[2026-12-15T08:40:52.565Z] captured w15-1-error-500.png 1200x1000
+[2026-12-15T08:40:52.783Z] task1 404 error: 任务列表加载失败
+
+请求失败（HTTP 404）：模拟 HTTP 404：接口不存在
+
+当前筛选：全部 · 请求：GET /api/todos
+
+重试
+[2026-12-15T08:40:52.849Z] captured w15-1-error-404.png 1200x1000
+[2026-12-15T08:40:53.064Z] task2 loading: 正在加载任务…
+GET /api/todos
+[2026-12-15T08:40:53.114Z] captured w15-2-loading.png 1200x1000
+[2026-12-15T08:40:53.345Z] task2 stats failure while todos visible: 统计区加载失败：请求失败（HTTP 500）：模拟 HTTP 500：统计接口失败
+重试统计
+[2026-12-15T08:40:53.415Z] captured w15-2-stats-fail.png 1200x1000
+[2026-12-15T08:40:54.998Z] task2 race final: url=/todos?filter=completed items=阅读第 15 周 PPT：请求生命周期
+[2026-12-15T08:40:55.052Z] captured w15-2-race-filter.png 1200x1000
+[2026-12-15T08:40:56.950Z] task2 double click: server has 1 copy
+[2026-12-15T08:40:56.999Z] captured w15-2-double-add.png 1200x1000
+[2026-12-15T08:40:57.001Z] capture finished

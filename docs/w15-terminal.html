@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>W15 终端验证</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #dbe4f0; font-family: "Microsoft YaHei", sans-serif; }
+  .terminal { width: 1152px; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 50px rgba(15,23,42,.28); }
+  .titlebar { height: 38px; background: #1e293b; color: #cbd5e1; display: flex; align-items: center; padding: 0 16px; font-size: 13px; justify-content: space-between; }
+  .dots { display: flex; gap: 7px; }
+  .dots span { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .dots .r { background: #f87171; } .dots .y { background: #fbbf24; } .dots .g { background: #4ade80; }
+  pre { margin: 0; padding: 18px 20px 22px; background: #0f172a; color: #e2e8f0; font: 13.5px/1.55 Consolas, "Cascadia Code", monospace; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 720px; }
+  .prompt { color: #93c5fd; }
+</style></head><body>
+  <div class="terminal">
+    <div class="titlebar"><div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div><span>Windows PowerShell — Todo V5.0 交付验证</span><span></span></div>
+    <pre>PS&gt; npm run lint
+
+&gt; todo-react@5.0.0 lint
+&gt; eslint src/
+EXIT CODE: 0
+
+PS&gt; npm run typecheck
+
+&gt; todo-react@5.0.0 typecheck
+&gt; tsc --noEmit
+EXIT CODE: 0
+
+PS&gt; npm run build
+
+&gt; todo-react@5.0.0 build
+&gt; tsc --noEmit &amp;&amp; vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 50 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.64 kB │ gzip:  0.60 kB
+dist/assets/index-Dm2X7_ZB.css   14.54 kB │ gzip:  3.05 kB
+dist/assets/index-Qudc4ZqD.js   189.80 kB │ gzip: 63.08 kB
+✓ built in 531ms
+EXIT CODE: 0
+
+PS&gt; curl.exe -sS -o NUL -w "HTTP %{http_code}  %{content_type}\n" https://meetup-brokers-fired-artist.trycloudflare.com/todos
+HTTP 200  text/html; charset=utf-8
+PS&gt; curl.exe -sS https://meetup-brokers-fired-artist.trycloudflare.com/api/todos
+[{"id":1001,"text":"阅读第 15 周 PPT：请求生命周期","completed":true},{"id":1002,"text":"把 useTodos 的本地假数据替换为 /api/todos","completed":false},{"id":1003,"text":"部署上线并通过 Lighthouse 实测","completed":false}]
+</pre>
+  </div>
+</body></html>

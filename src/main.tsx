@@ -9,7 +9,7 @@ import App from './App';
 import { ThemeProvider } from './theme/ThemeContext';
 import './style.css';
 
-const appTitle = import.meta.env.VITE_APP_TITLE ?? '个人简历 · Todo V4.0 RC（多页面）';
+const appTitle = import.meta.env.VITE_APP_TITLE ?? '个人简历 · Todo V5.0（Mock API 与部署）';
 document.title = appTitle;
 
 const container = document.getElementById('root');

@@ -1,115 +1,167 @@
-# 个人主页 + Todo V4.0 正式版（自定义 Hook 复用 + 渲染性能优化）
+# 个人主页 + Todo V5.0 正式版（Mock API 接入、请求生命周期与部署）
 
-Web 编程第 14 周作业：在 V4.0 RC 上做**工程完善**，不重新开发 Todo。
-三件事：用自定义 Hook 复用增删改逻辑、观察重渲染并用 `React.memo` / `useCallback` / `useMemo` 优化、
-比较两种状态方案并作出独立技术决策。
+Web 编程第 15 周作业：在 V4.0 上完成 **V5.0**，不重新开发 Todo。
+本周只做一件事：把本地假数据换成 `/api/todos` 与 `/api/stats`，把一次请求当成
+「有状态、有错误、有竞态、有生命周期」的过程来管理，最后把应用真正发出去。
 
 | 版本 | 关键变化 |
 | --- | --- |
 | V1.0 | 语义化 HTML 简历 + 手工 DOM 的 Todo |
 | V2.0 | 数据驱动：`todos` 数组 + `render()` |
 | V3.0 | Vite 工程化 + TypeScript strict + ESLint + Vitest |
-| V4.0 | React 组件拆分（W11）+ Context 主题与 localStorage 持久化（W12） |
-| V4.0 RC | React Router 6 三个路由、NavLink 导航、生产构建与预览验证（W13） |
-| **V4.0 正式版** | **`useTodos` 自定义 Hook + `/archive` 演示页 + memo/useCallback/useMemo 优化（W14）** |
+| V4.0 | React 组件拆分 + Context 主题 + localStorage 持久化 |
+| V4.0 RC | React Router 6 路由、NavLink、生产构建与预览 |
+| V4.0 正式版 | `useTodos` 自定义 Hook + `/archive` + memo/useCallback/useMemo |
+| **V5.0 正式版** | **API 层 + 请求三态/取消/竞态/重试/防重复提交 + stats 独立 Hook + 部署上线** |
 
 ## 一、这一版做了什么
 
-1. **逻辑复用**：新增 `src/hooks/useTodos.ts`，把增删改（`addTodo` / `toggleTodo` / `removeTodo`，
-   以及为保持功能不倒退而保留的 `editTodo` / `clearCompleted` / `replaceTodos`）收进一个自定义 Hook；
-   `TodoPage` 少了两百行里的更新逻辑，`ArchivePage` 一行就能用上同一套。
-2. **状态独立**：新增 `src/pages/ArchivePage.tsx`（最小演示页，纯内存、不做归档流程）。
-   两页都调 `useTodos`，但各页的 `useState` 是两份记录 —— 逻辑复用不等于状态共享。
-3. **重渲染优化**：`TodoItem` 套 `React.memo`；三个操作与页面层的 `handleEdit` 用 `useCallback` 稳住引用；
-   筛选结果用 `useMemo` 缓存。优化前后都用 `scripts/verify-w14.mjs` 数过渲染次数（22 → 11）。
-4. **工程收口**：路由多一条 `/archive`，导航多一个入口，首页与页脚改成 V4.0 正式版；新增 6 条用例
-   （4 条 Hook 层 + 2 条路由层），用例总数 56 → 62。
+1. **API 层（`src/api/todos.ts`）**：`fetchTodos` / `createTodo` / `updateTodo` / `deleteTodo` /
+   `clearCompletedTodos` / `fetchStats`。检查 `response.ok`、处理 204 无 body、做运行时结构校验
+   （`Array.isArray` 只查顶层，逐项检查 `id/text/completed`），并把失败分为
+   `network` / `http` / `business` / `parse` 四类，统一收窄成 `ApiError`。
+2. **请求生命周期（`src/hooks/useTodos.ts`）**：loading / error / data 三态；
+   `AbortController` + 递增请求序号双保险处理取消与竞态；`retry()` 触发重试；
+   定时器 abort 实现超时并单独提示；POST / PUT / DELETE 各有 in-flight 守卫；
+   `submitting`（新增）与 `pendingIds`（行内更新/删除）分开，不把 disabled 当成服务端幂等。
+3. **两个独立数据区域**：`useTodos` 管列表与 CRUD，`useStats` 管 `/api/stats`。
+   两个 Hook 各有自己的 loading / error / data；stats 失败时任务列表照常显示，
+   只有「缺一不可」的场景才应该用 `Promise.all`。
+4. **页面**：`TodoPage` 把筛选写进 URL（`?filter=active|completed`），刷新/前进后退后
+   请求条件与界面一致；提供明确的加载、错误、重试、统计失败、行内在途禁用状态。
+5. **Mock API + 静态服务器（`server/mock-api.mjs`）**：只用 Node 内置模块。
+   开发时 Vite 代理 `/api` 到 8080；生产时同一个进程同时提供 `dist/` 与 `/api`，
+   并对 `/todos` 等前端路由做 SPA History Fallback。
+6. **保留 V4.0 的 `/archive`**：它改用 `useLocalTodos` 作为「本地草稿」演示，
+   不请求 API，也不会污染 `/todos` 的服务端数据。
+7. **验证**：lint / typecheck / build 全绿，Vitest 84 条全绿，浏览器截图覆盖
+   加载/失败/竞态/连续点击/stats 独立失败，Lighthouse User Flow 实测 LCP / INP / CLS。
 
-```tsx
-// src/hooks/useTodos.ts（节选）
-const [todos, setTodos] = useState<Todo[]>(() => initial.slice());
-const addTodo = useCallback((text: unknown): TodoTextCheck => {
-  const checked = validateTodoText(text);
-  if (!checked.ok) return checked;
-  const todo: Todo = { id: nextId(), text: checked.text, completed: false };
-  setTodos((prev) => prev.concat(todo));   // 函数式更新：不读闭包里的 todos
-  return checked;
-}, []);
-```
+## 二、API 契约
 
-## 二、目录结构
+| 方法 | 路径 | 成功 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/todos?filter=all\|active\|completed` | 200 `Todo[]` | `filter` 可省略 |
+| POST | `/api/todos`，body `{ text }` | 201 `Todo` | 校验失败用 HTTP 200 + `{ ok:false, error }` 表示业务错误 |
+| PUT | `/api/todos/:id`，body `{ text, completed }` | 200 `Todo` | 完整替换 |
+| DELETE | `/api/todos/:id` | 204 No Content | 前端不解析 JSON |
+| DELETE | `/api/todos?completed=true` | 200 `{ ok:true, removed }` | 清除已完成 |
+| GET | `/api/stats` | 200 `{ total, active, completed }` | 独立统计接口 |
+
+`ApiError.kind` 四类：
+
+- `network`：`fetch` 本身 reject（断网、DNS、CORS 等）；
+- `http`：HTTP 非 2xx（先看 `response.ok`，再读错误 body）；
+- `business`：HTTP 200 但业务字段 `{ ok: false, error }`；
+- `parse`：JSON 解析失败或响应结构不符合约定。
+
+被取消的请求原样抛出 `AbortError`，不包装成网络错误。
+
+## 三、请求生命周期
+
+- **三态**：初次加载 `loading=true`；失败 `error` 有值；成功 `data` 替换；重试保留旧数据直到新结果回来。
+- **清理与取消**：筛选变化、重试、卸载时 `abort()` 旧请求；`finally` 里只在请求仍有效时结束 loading。
+- **竞态**：`AbortController` + `requestSeqRef`。即使旧响应在 abort 之后才到，也不会覆盖新筛选。
+- **超时**：`fetch` 默认没有超时；定时器 `abort()` 并用 `timedOut` 标志区分「超时」与「生命周期取消」。
+- **重试**：`retry()` 只递增 `reloadToken`，由 Effect 依赖变化重新发请求。
+- **防重复**：Hook 的 `ref` 守卫 + 按钮 `disabled` 双层；POST / PUT / DELETE 各自独立。
+- **多请求**：`useTodos` 与 `useStats` 各自三态，互不影响。
+
+## 四、目录结构
 
 ```
 src/
-├── App.tsx                 # 路由表 + 布局（四条规则：/ /todos /archive *）
-├── App.test.tsx            # 6 条路由用例（本周 +2：两页状态独立、/archive 高亮）
-├── hooks/useTodos.ts       # 本周新增：增删改逻辑的唯一实现
-├── hooks/useTodos.test.tsx # 本周新增：4 条 Hook 用例（含「调两次 = 两份 State」）
-├── components/             # W11/W12 业务组件（TodoItem 本周加 memo 与 dev 渲染日志）
-│   └── SiteNav.tsx         # NavLink 站内导航（本周多一个 /archive 入口）
-├── pages/                  # HomePage / TodoPage / ArchivePage（本周新增） / NotFoundPage
-├── theme/ThemeContext.tsx  # W12：Context 主题（脱离 Provider 直接抛错）
-├── todo.ts / actions.ts    # W10 数据层纯函数，一行未改
-└── main.tsx                # ThemeProvider 包住 App，全项目唯一一次 DOM 查询
+├── api/todos.ts             # W15：HTTP 封装、四类错误、运行时校验
+├── hooks/useTodos.ts        # W15：列表三态 + CRUD + 取消/竞态/超时/防重复
+├── hooks/useStats.ts        # W15：独立统计请求
+├── hooks/useLocalTodos.ts   # W14 本地草稿 Hook，保留给 /archive
+├── hooks/requestError.ts    # 超时 / 取消 / 普通错误的统一判定
+├── pages/TodoPage.tsx       # 用 URL 驱动筛选；两个独立区域
+├── pages/ArchivePage.tsx    # 本地草稿演示
+├── components/              # TodoForm / TodoList / TodoItem / SiteNav / ThemeToggle
+├── test-utils/fakeApi.ts    # 组件与 Hook 测试用的内存 Mock API
+└── style.css                # W15 的加载、错误、统计与在途状态
+server/mock-api.mjs          # Mock API + dist 静态服务 + SPA fallback
+scripts/w15-*.mjs            # 截图、部署取证、Lighthouse User Flow、终端输出
+docs/                        # 截图、Lighthouse 报告、AI 协作日志
 ```
 
-## 三、脚本
-
-```bash
-npm run dev      # 开发服务器（默认 5173，代理只在 dev 生效）
-npx tsc --noEmit # 项目模式类型检查（不要传单个文件）
-npm run build    # tsc --noEmit && vite build，产物进 dist/
-npm run preview  # 预览 dist/，默认 4173
-npm run test     # vitest run，当前 62 条全绿
-npm run lint     # eslint src/
-node scripts/verify-w14.mjs http://localhost:5189/ before   # 渲染取证：任务1 状态独立 + 任务2 渲染次数
-```
-
-## 四、验证记录
-
-- **单测**：62 条（W13 的 56 条 + 本周 6 条），`npm run test` 全绿。
-- **类型与构建**：`npx tsc --noEmit` 无输出、退出码 0；`npm run build` 46 modules，
-  `dist/assets/index-*.js 180.40 kB │ gzip 60.09 kB`、CSS `11.43 kB`，`built in 656ms`。
-- **渲染取证**（`scripts/verify-w14.mjs`，headless Chrome + CDP 真打字、真点击，输出见
-  `docs/render-before.log` / `docs/render-memo-only.log` / `docs/render-after.log`）：
-
-  | 动作 | 优化前 | 只加 memo | 最终（memo + 稳定回调） |
-  | --- | --- | --- | --- |
-  | 输入框连续输入 6 个字符 | 0 | 0 | 0 |
-  | 点「添加」新增一条（原有 3 条） | 4 | 4 | 1 |
-  | 勾选第 1 条 | 4 | 4 | 1 |
-  | 切到「已完成」 | 1 | 1 | 0 |
-  | 切回「全部」 | 4 | 4 | 3（重新挂载，memo 管不到） |
-  | 全程合计 | 22 | 22 | 11 |
-
-- **截图**：`docs/images/w14-1-todos.png` … `w14-3-todos-many.png`（脚本同跑产出，供自查；作业里的
-  运行截图由本人按同一状态手动截取）。
-- **AI 协作日志**：`docs/[王梓健][2024150200]AI协作日志W14.docx`。
-
-## 五、踩过的坑
-
-1. **打字并不会让列表重渲染**：输入框的 `text` 状态在 `TodoForm` 内部，实测打字 0 次 TodoItem 渲染。
-   PPT 里「text 变化 → TodoPage 重渲染 → 列表跟着重渲」的前提是 text 放在页面层；W11 拆分之后，
-   组件边界已经把重渲染范围切小了。要观察优化效果，得用「让页面 State 变」的动作（添加 / 勾选 / 筛选）。
-2. **只加 memo 等于没加**：第一次只给 `TodoItem` 套 `memo`、只给 Hook 里的回调加 `useCallback`，
-   勾选一条仍然是 4 次。原因是页面层的 `handleEdit` 每次渲染都会新建一个函数，`memo` 用 `Object.is`
-   一比就判 `onEdit` 变了。把 `handleEdit` 也 `useCallback` 之后才降到 1 次。
-3. **memo 省的是重渲染，不省重新挂载**：从「已完成」切回「全部」时，被卸载的 3 条要重新挂载，
-   照样执行 3 次 —— 这不是优化失败，是筛选把节点卸载了。真要留住它们，得换「隐藏而不卸载」的写法。
-4. **useMemo 在这份代码里没减少渲染次数**：它稳的是 `filteredTodos` 这个数组的引用，而 `TodoList`
-   没有 memo，上游一渲染它照跑；收益要等下游被 memo 时才兑现。所以剩余条数那种一次 `reduce` 的
-   简单计算就没必要缓存。
-5. **`useCallback([])` 必须有前提**：回调里只能读 `setTodos`、模块级函数和来自 `prev` 的参数。
-   一旦写成 `setTodos(todos.concat(...))` 读闭包里的 `todos`，`[]` 就变成漏值的过期闭包。
-6. **Windows 上 Vite 的文件监听会被临时文件打断**：编辑器原子保存时会在 `src` 下建一个瞬间消失的
-   临时目录，chokidar 去 watch 它直接抛 `EBUSY`，整个 dev server 退出。已在 `vite.config.ts` 里
-   用 `server.watch.ignored` 挡掉这类临时产物。
-
-## 六、本地跑起来
+## 五、脚本
 
 ```bash
 npm install
-npm run dev      # 或 npm run build && npm run preview
+npm run dev:api      # Mock API + 开发后端，默认 8080
+npm run dev          # Vite，默认 5173；/api 代理到 8080
+npm run lint
+npm run typecheck
+npm run build        # tsc --noEmit && vite build
+npm run test         # 84 条全绿
+npm start            # 生产：同源提供 dist 与 /api，默认 8080
 ```
 
-> `node_modules/`、`dist/`、`.env` 均已在 `.gitignore` 中排除；`.env.example` 只放占位值。
+浏览器取证：
+
+```bash
+node scripts/w15-capture.mjs            # 任务 1/2 的运行截图（需要 MOCK_ADMIN=1 启动 API）
+node scripts/w15-deploy-evidence.mjs    # 线上 /todos、刷新、/api/todos 截图
+node scripts/w15-lighthouse-flow.mjs    # Lighthouse User Flow（LCP / CLS / INP）
+node scripts/w15-terminal-evidence.mjs  # lint / typecheck / build 实际输出
+```
+
+`.env`（不提交）与 `.env.example` 只放公开配置：
+
+```dotenv
+VITE_APP_TITLE=个人简历 · Todo V5.0（Mock API 与部署）
+VITE_API_URL=/api
+```
+
+开发时 `/api` 由 Vite proxy 转发到 8080；生产 build 后 proxy 失效，`/api` 必须由真实后端提供。
+本项目生产时由 `server/mock-api.mjs` 同源提供；若前后端分开部署，把 `VITE_API_URL` 改成完整地址，
+并在后端配置 CORS。`VITE_` 变量会进入构建产物，不能放密码、私钥或 Secret。
+
+## 六、验证记录
+
+- **lint**：`npm run lint` 退出码 0，无报错、无警告。
+- **typecheck**：`npm run typecheck`（`tsc --noEmit`）退出码 0。
+- **build**：`npm run build` 退出码 0；50 modules，JS 189.80 kB（gzip 63.08 kB），CSS 14.54 kB（gzip 3.05 kB）。
+- **单测**：12 个文件、84 条全绿；覆盖四类 API 错误、竞态、取消、超时、重试、防重复、stats 独立失败、
+  URL 筛选与本地草稿隔离。
+- **浏览器截图**（`docs/images/w15-*.png`，证据日志 `docs/w15-capture.log`）：
+  `w15-1-list-api.png`、`w15-1-api-json.png`、`w15-1-error-500.png`、`w15-1-error-404.png`、
+  `w15-2-loading.png`、`w15-2-stats-fail.png`、`w15-2-race-filter.png`、`w15-2-double-add.png`。
+- **部署验证**（`docs/w15-deploy.log`）：`/todos` 首屏 3 条、刷新后仍 3 条、`/api/todos` 返回 JSON 数组。
+- **Lighthouse User Flow**（`docs/lighthouse-flow.html`，`docs/lighthouse-summary.json`）：
+  - 加载 `/todos`：LCP **1.8 s**、CLS **0.065**、TBT **0 ms**，Performance **94**；
+  - timespan 点击「未完成」：INP **30 ms**、CLS **0.048**、TBT **0 ms**；
+  - Lighthouse 13 的普通 navigation 不会产生 INP，因此用 User Flow 的 timespan 模式做真实点击；
+    实验室数据不等同于 CrUX 的 P75（新站可能还没有现场数据）。
+- **部署 URL**：<https://meetup-brokers-fired-artist.trycloudflare.com/todos>
+
+> 说明：当前线上地址通过 Cloudflare Quick Tunnel 暴露本机 `server/mock-api.mjs` 的 8080 端口，
+> **没有绑定 Cloudflare 账号，也没有 uptime 保证，重启隧道后域名会变化**。这是本机没有云平台账号时
+> 能拿到的可访问 URL；若要长期稳定，应把同一份 `dist/` + `server/mock-api.mjs` 部署到有账号的
+> Node 平台（Vercel/Netlify/Render/Railway 等），或给 Cloudflare Tunnel 绑定自己的域名。
+> 代码与配置都在仓库里，换平台不需要改前端。
+
+## 七、AI 协作记录
+
+`docs/[王梓健][2024150200]AI协作日志W15.docx`：按课程模板填写，保留原格式；
+包含任务 1/2 的代码与截图、任务 3 的独立判断、AI 审查原文、部署验证与协作复盘。
+
+GitHub 仓库：<https://github.com/kartwatt-cpu/web-week15>
+
+## 八、本地跑起来
+
+```bash
+npm install
+npm run build
+npm start
+# 打开 http://localhost:8080/todos
+```
+
+开发模式：
+
+```bash
+npm run dev:api   # 终端 1
+npm run dev       # 终端 2
+```

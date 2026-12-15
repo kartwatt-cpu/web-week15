@@ -7,13 +7,19 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { BrowserRouter } from 'react-router-dom';
 import TodoPage from '../pages/TodoPage';
 import { ThemeProvider, useTheme } from './ThemeContext';
 
 function renderApp(): void {
+  // 这里只验证主题链路；给 TodoPage 一个永远不返回的 fetch，避免异步数据干扰同步断言。
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+  window.history.pushState({}, '', '/todos');
   render(
     <ThemeProvider>
-      <TodoPage />
+      <BrowserRouter>
+        <TodoPage />
+      </BrowserRouter>
     </ThemeProvider>,
   );
 }
@@ -34,6 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

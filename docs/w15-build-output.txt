@@ -1,0 +1,32 @@
+PS> npm run lint
+
+> todo-react@5.0.0 lint
+> eslint src/
+EXIT CODE: 0
+
+PS> npm run typecheck
+
+> todo-react@5.0.0 typecheck
+> tsc --noEmit
+EXIT CODE: 0
+
+PS> npm run build
+
+> todo-react@5.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 50 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.64 kB │ gzip:  0.60 kB
+dist/assets/index-Dm2X7_ZB.css   14.54 kB │ gzip:  3.05 kB
+dist/assets/index-Qudc4ZqD.js   189.80 kB │ gzip: 63.08 kB
+✓ built in 531ms
+EXIT CODE: 0
+
+PS> curl.exe -sS -o NUL -w "HTTP %{http_code}  %{content_type}\n" https://meetup-brokers-fired-artist.trycloudflare.com/todos
+HTTP 200  text/html; charset=utf-8
+PS> curl.exe -sS https://meetup-brokers-fired-artist.trycloudflare.com/api/todos
+[{"id":1001,"text":"阅读第 15 周 PPT：请求生命周期","completed":true},{"id":1002,"text":"把 useTodos 的本地假数据替换为 /api/todos","completed":false},{"id":1003,"text":"部署上线并通过 Lighthouse 实测","completed":false}]

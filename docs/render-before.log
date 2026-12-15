@@ -1,0 +1,61 @@
+W14 取证报告（before）  2026-12-08T06:32:50.621Z
+目标：http://localhost:5189/
+
+=== 任务1-A 打开 /todos，清空本地数据后新增「任务A」 ===
+  · TodoPage 列表 = ["任务A：完成 W14 实验"]
+  · 计数行 = 共 1 项 · 未完成 1 项
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+
+=== 任务1-B 切到 /archive，新增「任务B」 ===
+  · 页标题 = 归档演示 Archive
+  · ArchivePage 列表 = ["任务B：验证状态独立"]
+  · 计数行 = 本页共 1 项 · 已完成 0 项
+  [render] TodoItem #1796711567448002 任务B：验证状态独立
+
+=== 任务1-C 回到 /todos，确认没有「任务B」 ===
+  · TodoPage 列表 = ["任务A：完成 W14 实验"]
+  · localStorage['todos'] 里只有 = ["任务A：完成 W14 实验"]
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+
+=== 任务2-0 再补两条任务，凑成 3 条 ===
+  · 列表 = ["任务A：完成 W14 实验","整理 W14 笔记","复习 useMemo 的依赖数组"]
+  · 到目前为止的渲染次数 = 9
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+  [render] TodoItem #1796711569036003 整理 W14 笔记
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+  [render] TodoItem #1796711569036003 整理 W14 笔记
+  [render] TodoItem #1796711569271004 复习 useMemo 的依赖数组
+
+=== 任务2-A 在输入框里连续输入 6 个字符（只看输入，不提交） ===
+  · 输入框当前值 = 打字测试中!
+  · TodoItem 渲染次数 = 0
+  （console 无输出）
+
+=== 任务2-B 点「添加」，把刚才的输入变成一条任务 ===
+  · TodoItem 渲染次数 = 4
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+  [render] TodoItem #1796711569036003 整理 W14 笔记
+  [render] TodoItem #1796711569271004 复习 useMemo 的依赖数组
+  [render] TodoItem #1796711569847005 打字测试中!
+
+=== 任务2-C 勾选第 1 条任务的复选框 ===
+  · TodoItem 渲染次数 = 4
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+  [render] TodoItem #1796711569036003 整理 W14 笔记
+  [render] TodoItem #1796711569271004 复习 useMemo 的依赖数组
+  [render] TodoItem #1796711569847005 打字测试中!
+
+=== 任务2-D 切换筛选到「已完成」 ===
+  · TodoItem 渲染次数 = 1
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+
+=== 任务2-E 切回「全部」 ===
+  · TodoItem 渲染次数 = 4
+  [render] TodoItem #1796711566789001 任务A：完成 W14 实验
+  [render] TodoItem #1796711569036003 整理 W14 笔记
+  [render] TodoItem #1796711569271004 复习 useMemo 的依赖数组
+  [render] TodoItem #1796711569847005 打字测试中!
+
+=== 全部 console.log 计数 ===
+  总计 22 条 [render] 日志

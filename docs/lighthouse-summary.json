@@ -1,0 +1,30 @@
+{
+  "deployedUrl": "https://meetup-brokers-fired-artist.trycloudflare.com/todos",
+  "lighthouseVersion": "13.8.0",
+  "mode": "Lighthouse User Flow（navigation + timespan）",
+  "navigation": {
+    "performance": 0.94,
+    "accessibility": 0.94,
+    "bestPractices": 1,
+    "seo": 0.63,
+    "lcp": "1.8 s",
+    "lcpMs": 1784,
+    "cls": 0.065,
+    "clsRaw": 0.06515324044072844,
+    "tbt": "0 ms",
+    "ttfbMs": 1484
+  },
+  "timespan": {
+    "inp": "30 ms",
+    "inpMs": 30.285,
+    "cls": 0.048,
+    "tbt": "0 ms",
+    "inpBreakdown": {
+      "inputDelayMs": 3.99,
+      "processingDurationMs": 12.532,
+      "presentationDelayMs": 13.929
+    },
+    "interaction": "点击筛选按钮「未完成」，触发 GET /api/todos?filter=active"
+  },
+  "note": "Lighthouse 13 的普通 navigation 审计不会产生 INP；这里用 User Flow 的 timespan 模式记录真实点击。Lighthouse 是实验室数据，正式 INP 评价仍应看 CrUX 的 P75。"
+}
