@@ -1,0 +1,773 @@
+/* Week 5: Grid defines the page and card tracks; Flex handles local one-dimensional groups. */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: #334155;
+  background: #fff;
+  line-height: 1.7;
+  /* Week 13: 页面由 <Routes> 决定，body 只做纵向排列；#root 用 display: contents 让路由内容直接参与这里的布局。 */
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+#root {
+  display: contents;
+}
+h1,
+h2,
+h3 {
+  color: #172b4d;
+}
+h1 {
+  font-size: clamp(28px, 5vw, 36px);
+  line-height: 1.3;
+}
+h2 {
+  font-size: 21px;
+  border-left: 4px solid #3b82f6;
+  padding-left: 10px;
+}
+h3 {
+  font-size: 17px;
+}
+a {
+  color: #1d4ed8;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+a:hover {
+  color: #1e3a8a;
+}
+a:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+section,
+article,
+aside,
+li {
+  min-width: 0;
+}
+p,
+dd {
+  overflow-wrap: anywhere;
+}
+.profile {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 28px;
+  background: #f1f5fb;
+  border-radius: 16px;
+  border-top: 4px solid #3b82f6;
+}
+.portrait {
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+.profile-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.eyebrow,
+.item-number {
+  color: #475569;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.student-info,
+.section-heading p {
+  color: #596579;
+  font-size: 14px;
+}
+.resume-layout {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.resume-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.resume-sidebar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 20px;
+}
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.skill-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  list-style: none;
+}
+.skill-list > li {
+  padding: 20px;
+  background: #f7f9fc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.skill-list > li > p {
+  font-size: 14px;
+}
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+.tag-list > li {
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: #e8eef8;
+  color: #254574;
+  font-size: 12px;
+}
+.skill-list > li > .tag-list {
+  margin-top: auto;
+}
+.project-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+.project-card {
+  padding: 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.project-card > p:not(.item-number) {
+  flex: 1;
+  font-size: 14px;
+}
+.project-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+.project-action span {
+  font-size: 12px;
+}
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: #f7f9fc;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.facts dt {
+  flex: 0 0 56px;
+  color: #596579;
+}
+.facts dd {
+  flex: 1;
+  min-width: 0;
+}
+.plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-left: 20px;
+}
+.plan-list h3 {
+  font-size: 14px;
+}
+footer {
+  grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 20px;
+  color: #596579;
+  font-size: 13px;
+}
+/* Week 6: Todo 列表。输入行用 Flex 一维排列，列表为等宽的纵向列。 */
+.todo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.todo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+}
+.todo-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.todo-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+.todo-add {
+  flex: 0 0 auto;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #3b82f6;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+.todo-add:hover {
+  background: #1d4ed8;
+}
+.todo-add:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.todo-hint {
+  min-height: 1.5em;
+  font-size: 13px;
+  color: #b45309;
+}
+/* Week 12 复审：读取失败时暂停自动保存，给用户“重试 / 覆盖”两个明确出口。 */
+.todo-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #f0c36d;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #7a4d00;
+  font-size: 14px;
+}
+.todo-warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.todo-warning-actions button {
+  padding: 6px 14px;
+  border: 1px solid #d6a13a;
+  border-radius: 8px;
+  background: #fff;
+  color: #7a4d00;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.todo-warning-actions button:hover {
+  border-color: #b9821f;
+  background: #fff3d6;
+}
+.todo-warning-actions button:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+.todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: #f7f9fc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+/* Week 12 复审：完成状态交给原生 checkbox —— 键盘可聚焦、空格可切换、读屏能读出勾选状态。 */
+.todo-check {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+.todo-check:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.todo-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.todo-list li > .todo-edit,
+.todo-list li > .todo-del {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #64748b;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.todo-list li > .todo-edit:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.todo-list li > .todo-del:hover {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #dc2626;
+}
+.todo-list li > .todo-edit:focus-visible,
+.todo-list li > .todo-del:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.todo-list li.done {
+  background: #eef2f7;
+  color: #94a3b8;
+}
+.todo-list li.done .todo-text {
+  text-decoration: line-through;
+}
+.todo-list li:hover {
+  border-color: #93b4f8;
+}
+/* Week 7: 筛选按钮、计数行与清除按钮。视图状态只影响渲染，不写入 localStorage。 */
+.todo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.todo-filter {
+  padding: 6px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.todo-filter:hover {
+  border-color: #3b82f6;
+  color: #1d4ed8;
+}
+.todo-filter.is-active {
+  border-color: #3b82f6;
+  background: #3b82f6;
+  color: #ffffff;
+}
+.todo-filter:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.todo-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+.todo-count {
+  font-size: 13px;
+  color: #596579;
+}
+.todo-clear {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.todo-clear:hover {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+}
+.todo-clear:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+/* Week 10: 环境与工程化信息，只读展示，不参与业务状态。 */
+.todo-meta,
+.env-note {
+  font-size: 13px;
+  color: #596579;
+}
+.todo-meta code,
+.env-note code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e8eef8;
+  color: #254574;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+}
+/* Week 12: 主题切换按钮。Context 只传 theme 这个值，具体颜色全交给 CSS 决定。 */
+.theme-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  border-color: #3b82f6;
+  color: #1d4ed8;
+}
+.theme-toggle:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.theme-toggle-current {
+  font-size: 12px;
+  color: #596579;
+  letter-spacing: 1px;
+}
+/* Week 12: 深色主题。只改 CSS 变量能覆盖到的颜色，组件结构与 State 一律不动。 */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+[data-theme='dark'] body {
+  color: #cbd5e1;
+  background: #0f172a;
+}
+[data-theme='dark'] h1,
+[data-theme='dark'] h2,
+[data-theme='dark'] h3 {
+  color: #e2e8f0;
+}
+[data-theme='dark'] a {
+  color: #93c5fd;
+}
+[data-theme='dark'] a:hover {
+  color: #bfdbfe;
+}
+[data-theme='dark'] .profile {
+  background: #1e293b;
+}
+[data-theme='dark'] .eyebrow,
+[data-theme='dark'] .item-number,
+[data-theme='dark'] .student-info,
+[data-theme='dark'] .section-heading p,
+[data-theme='dark'] .todo-count,
+[data-theme='dark'] .todo-meta,
+[data-theme='dark'] .env-note,
+[data-theme='dark'] .facts dt,
+[data-theme='dark'] footer {
+  color: #94a3b8;
+}
+[data-theme='dark'] .skill-list > li,
+[data-theme='dark'] .sidebar-section,
+[data-theme='dark'] .todo-list li {
+  background: #1e293b;
+  border-color: #334155;
+}
+[data-theme='dark'] .tag-list > li,
+[data-theme='dark'] .todo-meta code,
+[data-theme='dark'] .env-note code {
+  background: #1e3a5f;
+  color: #bfdbfe;
+}
+[data-theme='dark'] .project-card,
+[data-theme='dark'] .project-action,
+[data-theme='dark'] .todo-footer {
+  border-color: #334155;
+}
+[data-theme='dark'] footer {
+  border-top-color: #334155;
+}
+[data-theme='dark'] .theme-toggle,
+[data-theme='dark'] .todo-input,
+[data-theme='dark'] .todo-filter,
+[data-theme='dark'] .todo-clear,
+[data-theme='dark'] .todo-list li > .todo-edit,
+[data-theme='dark'] .todo-list li > .todo-del {
+  background: #0f172a;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+[data-theme='dark'] .theme-toggle-current {
+  color: #94a3b8;
+}
+[data-theme='dark'] .todo-filter.is-active {
+  border-color: #3b82f6;
+  background: #3b82f6;
+  color: #ffffff;
+}
+[data-theme='dark'] .todo-hint {
+  color: #fbbf24;
+}
+[data-theme='dark'] .todo-warning {
+  border-color: #92400e;
+  background: #2a1d0a;
+  color: #fbbf24;
+}
+[data-theme='dark'] .todo-warning-actions button {
+  border-color: #92400e;
+  background: #1a1206;
+  color: #fbbf24;
+}
+[data-theme='dark'] .todo-warning-actions button:hover {
+  border-color: #b45309;
+  background: #33220b;
+}
+[data-theme='dark'] .todo-check {
+  accent-color: #60a5fa;
+}
+[data-theme='dark'] .todo-list li.done {
+  background: #172033;
+  color: #64748b;
+}
+[data-theme='dark'] .todo-list li:hover {
+  border-color: #475569;
+}
+/* Week 13: 站内导航。当前页由 NavLink 的 isActive 决定，不额外存一份 State。 */
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 12px 18px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+.app-nav-brand {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e3a8a;
+}
+.app-nav-brand span {
+  font-weight: 400;
+  color: #596579;
+}
+.app-nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+.app-nav-link {
+  display: inline-block;
+  padding: 6px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  color: #1d4ed8;
+  font-size: 14px;
+  text-decoration: none;
+}
+.app-nav-link:hover {
+  border-color: #3b82f6;
+  background: #e8f0fe;
+}
+.app-nav-link.is-active {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.app-nav-link:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+/* Week 13: 首页的三张路由卡片。 */
+.route-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+}
+.route-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f7f9fc;
+}
+.route-card p {
+  font-size: 14px;
+  color: #475569;
+}
+.route-card-link {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* Week 13: 兜底页。 */
+.not-found {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 40px 28px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  background: #fbfcfe;
+}
+.not-found-path code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #1d4ed8;
+}
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.not-found-link {
+  padding: 8px 18px;
+  border: 1px solid #1d4ed8;
+  border-radius: 999px;
+  color: #1d4ed8;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.not-found-link:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.not-found-link:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+[data-theme='dark'] .app-nav {
+  border-color: #334155;
+  background: #16213a;
+}
+[data-theme='dark'] .app-nav-brand {
+  color: #e2e8f0;
+}
+[data-theme='dark'] .app-nav-brand span {
+  color: #94a3b8;
+}
+[data-theme='dark'] .app-nav-link {
+  border-color: #334155;
+  color: #93c5fd;
+}
+[data-theme='dark'] .app-nav-link:hover {
+  border-color: #3b82f6;
+  background: #1e3a5f;
+}
+[data-theme='dark'] .app-nav-link.is-active {
+  border-color: #3b82f6;
+  background: #3b82f6;
+  color: #ffffff;
+}
+[data-theme='dark'] .route-card {
+  border-color: #334155;
+  background: #1e293b;
+}
+[data-theme='dark'] .route-card p {
+  color: #cbd5e1;
+}
+[data-theme='dark'] .not-found {
+  border-color: #334155;
+  background: #16213a;
+}
+[data-theme='dark'] .not-found-path code {
+  background: #1e3a5f;
+  color: #bfdbfe;
+}
+[data-theme='dark'] .not-found-link {
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+[data-theme='dark'] .not-found-link:hover {
+  background: #3b82f6;
+  color: #ffffff;
+}
+@media (min-width: 900px) {
+  body {
+    padding: 40px 24px;
+    gap: 32px;
+  }
+  .resume-layout {
+    grid-template-columns: minmax(0, 1fr) 256px;
+  }
+  .resume-sidebar {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .profile {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    gap: 20px;
+  }
+  .portrait {
+    width: 112px;
+    height: 112px;
+  }
+}
